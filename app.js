@@ -41,30 +41,27 @@ function renderList(){const arr=dayLessons(selectedDay),now=new Date(),currentDa
 function openEditor(id){const x=id?lessons.find(y=>y.id===id):null;$('lessonForm').reset();$('formTitle').textContent=x?'Изменить урок':'Новый урок';$('lessonId').value=x?.id||'';$('dayInput').innerHTML=DAYS.map((d,i)=>`<option value="${esc(d)}" ${i===selectedDay?'selected':''}>${d}</option>`).join('');$('startInput').value=x?.start||'08:00';$('endInput').value=x?.end||'08:45';$('nameInput').value=x?.name||'';$('roomInput').value=x?.room||'';$('teacherInput').value=x?.teacher||'';$('deleteBtn').classList.toggle('hidden',!x);$('lessonDialog').showModal()}
 function showToast(s){const e=$('toast');e.textContent=s;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),2600)}
 function setSyncStatus(text){const el=$('syncStatus');if(el)el.textContent=text}
-function cloudEndpoint(){return cloudConfig.url.replace(/\/+$/,'')+'/rest/v1/schedule_sync'}
-function cloudHeaders(){const h={'apikey':cloudConfig.anonKey,'Content-Type':'application/json','x-sync-key':cloudConfig.syncKey};if(!cloudConfig.anonKey.startsWith('sb_publishable_'))h.Authorization='Bearer '+cloudConfig.anonKey;return h}
+function cloudEndpoint(){return cloudConfig.url.replace(/\/+$/,'')+'/rest/v1/rpc/sync_schedule'}
+function cloudHeaders(){const h={'apikey':cloudConfig.anonKey,'Content-Type':'application/json'};if(!cloudConfig.anonKey.startsWith('sb_publishable_'))h.Authorization='Bearer '+cloudConfig.anonKey;return h}
+async function cloudRequest(schedule){const response=await fetch(cloudEndpoint(),{method:'POST',headers:cloudHeaders(),body:JSON.stringify({p_sync_key:cloudConfig.syncKey,p_lessons:schedule})});if(!response.ok)throw Error('Supabase ответил: '+response.status+' '+(await response.text()).slice(0,180));return await response.json()}
 async function syncCloud(mode='auto'){
   if(!cloudConfig||!navigator.onLine||syncInProgress)return;
   syncInProgress=true;setSyncStatus('Синхронизация с облаком…');
   try{
-    const url=cloudEndpoint()+'?sync_key=eq.'+encodeURIComponent(cloudConfig.syncKey)+'&select=lessons,updated_at';
-    const response=await fetch(url,{headers:cloudHeaders()});
-    if(!response.ok)throw Error('Проверьте адрес, ключ Supabase и SQL-настройку.');
-    const rows=await response.json();
+    if(mode==='push'){await pushCloud();return}
+    const remote=await cloudRequest(null);
     const localTime=Number(localStorage.getItem('moe-local-changed')||0);
-    if(rows.length){
-      const remoteTime=Date.parse(rows[0].updated_at)||0;
-      if(mode==='push'||localTime>remoteTime){await pushCloud();return}
-      lessons=Array.isArray(rows[0].lessons)?rows[0].lessons:lessons;
+    if(remote.found){
+      const remoteTime=Date.parse(remote.updated_at)||0;
+      if(localTime>remoteTime){await pushCloud();return}
+      lessons=Array.isArray(remote.lessons)?remote.lessons:lessons;
       localStorage.setItem(KEY,JSON.stringify(lessons));localStorage.setItem('moe-local-changed',String(remoteTime));render();
     }else{await pushCloud();return}
     setSyncStatus('Облако синхронизировано · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
-  }catch(err){setSyncStatus('Не удалось синхронизировать. Проверьте интернет и настройки облака.');console.warn('Cloud sync:',err)}finally{syncInProgress=false}
+  }catch(err){setSyncStatus('Ошибка облака: '+String(err.message||err).slice(0,130));console.warn('Cloud sync:',err)}finally{syncInProgress=false}
 }
 async function pushCloud(){
-  const endpoint=cloudEndpoint()+'?on_conflict=sync_key';
-  const response=await fetch(endpoint,{method:'POST',headers:{...cloudHeaders(),'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({sync_key:cloudConfig.syncKey,lessons,updated_at:new Date().toISOString()})});
-  if(!response.ok)throw Error('Не удалось записать расписание в облако.');
+  await cloudRequest(lessons);
   localStorage.setItem('moe-local-changed',String(Date.now()));setSyncStatus('Облако синхронизировано · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
 }
 function newSyncKey(){const bytes=new Uint8Array(24);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
