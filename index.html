@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6fb">
+  <meta name="description" content="Моё расписание уроков — работает без интернета">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <title>Моё расписание</title>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar"><div><p class="eyebrow">ШКОЛЬНЫЙ ДЕНЬ</p><h1>Моё расписание</h1><p id="todayLabel" class="muted"></p></div><button id="themeBtn" class="icon-button" aria-label="Сменить тему">☾</button></header>
+    <nav id="dayTabs" class="day-tabs" aria-label="Дни недели"></nav>
+    <section id="dashboard" class="dashboard" aria-live="polite"></section>
+    <section class="section-head"><div><p class="eyebrow">ВАША НЕДЕЛЯ</p><h2 id="listTitle">Понедельник</h2></div><button id="addBtn" class="primary small">＋ Урок</button></section>
+    <div id="lessonList" class="lesson-list"></div>
+    <footer class="actions"><button id="exportBtn" class="secondary">Экспорт расписания</button><label class="secondary file-label">Импорт расписания<input id="importFile" type="file" accept="application/json,.json" hidden></label><button id="widgetBtn" class="secondary">Скопировать для виджета</button></footer>
+    <p class="footnote">Данные хранятся только на этом устройстве. Для переноса используйте экспорт и импорт.</p>
+  </main>
+  <dialog id="lessonDialog"><form id="lessonForm" method="dialog"><div class="dialog-head"><div><p class="eyebrow">РАСПИСАНИЕ</p><h2 id="formTitle">Новый урок</h2></div><button type="button" id="closeDialog" class="icon-button">×</button></div><input id="lessonId" type="hidden"><label>День<select id="dayInput" required></select></label><div class="time-row"><label>Начало<input id="startInput" type="time" value="08:00" required></label><label>Конец<input id="endInput" type="time" value="08:45" required></label></div><label>Название урока<input id="nameInput" maxlength="60" placeholder="Например, Математика" required></label><div class="time-row"><label>Кабинет<input id="roomInput" maxlength="30" placeholder="12"></label><label>Учитель<input id="teacherInput" maxlength="60" placeholder="Необязательно"></label></div><div class="dialog-actions"><button id="deleteBtn" type="button" class="danger hidden">Удалить</button><span></span><button type="button" id="cancelBtn" class="secondary">Отмена</button><button type="submit" class="primary">Сохранить</button></div></form></dialog>
+  <div id="toast" role="status" class="toast"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>

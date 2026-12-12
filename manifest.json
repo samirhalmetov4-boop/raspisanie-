@@ -1,0 +1,12 @@
+{
+  "name": "Моё расписание",
+  "short_name": "Расписание",
+  "description": "Расписание уроков, работающее без интернета",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#f4f6fb",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
